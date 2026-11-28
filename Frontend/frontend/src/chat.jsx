@@ -24,7 +24,18 @@ function TypingMessage({ content, onDone }) {
   return <span>{displayed}</span>;
 }
 
+// NEW: turns < > & into safe text so the browser never runs HTML from AI replies
+function escapeHtml(t) {
+  return t
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function formatMessage(text) {
+  // NEW: escape first, before adding our own tags
+  text = escapeHtml(text);
+
   // code blocks first
   text = text.replace(
     /```(\w+)?\n?([\s\S]*?)```/g,
@@ -44,11 +55,11 @@ function formatMessage(text) {
   text = text.replace(/^### (.*$)/gm, "<h3>$1</h3>");
   text = text.replace(/^## (.*$)/gm, "<h2>$1</h2>");
   text = text.replace(/^# (.*$)/gm, "<h1>$1</h1>");
-  // ✅ bullet list — must come before numbered list
+  // bullet list
   text = text.replace(/^[-*] (.*$)/gm, "<li>$1</li>");
-  // ✅ numbered list — remove the number, ol handles it
+  // numbered list
   text = text.replace(/^\d+\. (.*$)/gm, "<li>$1</li>");
-  // wrap all consecutive li tags in ol
+  // wrap consecutive li tags in ol
   text = text.replace(/(<li>[\s\S]*?<\/li>)(\s*<li>[\s\S]*?<\/li>)*/g, "<ol>$&</ol>");
   // line breaks
   text = text.replace(/\n/g, "<br/>");
@@ -92,7 +103,6 @@ function Message({ msg }) {
             />
           )}
 
-          {/* ✅ copy button — only on bot messages */}
           {!isUser && typingDone && (
             <button
               className="copy-btn"
@@ -162,7 +172,5 @@ function Chat() {
     </div>
   );
 }
-
-
 
 export default Chat;
